@@ -172,6 +172,8 @@ namespace nvrhi::validation
         size_t m_PipelinePushConstantSize = 0;
         bool m_PushConstantsSet = false;
 
+        bool m_RenderingBegan = false;
+
         void error(const std::string& messageText) const;
         void warning(const std::string& messageText) const;
 
@@ -217,6 +219,9 @@ namespace nvrhi::validation
         void setSamplerFeedbackTextureState(ISamplerFeedbackTexture* texture, ResourceStates stateBits) override;
 
         void setPushConstants(const void* data, size_t byteSize) override;
+
+        void beginRendering(IFramebuffer* framebuffer) override;
+        void endRendering() override;
 
         void setGraphicsState(const GraphicsState& state) override;
         void draw(const DrawArguments& args) override;

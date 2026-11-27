@@ -80,6 +80,15 @@ namespace nvrhi::vulkan
                 .setLoadOp(vk::AttachmentLoadOp::eLoad)
                 .setStoreOp(vk::AttachmentStoreOp::eStore);
 
+            if (rt.clearOnLoad)
+            {
+                attachmentInfo.setLoadOp(vk::AttachmentLoadOp::eClear);
+                attachmentInfo.clearValue.color.uint32[0] = rt.clearValue.color.uint32[0];
+                attachmentInfo.clearValue.color.uint32[1] = rt.clearValue.color.uint32[1];
+                attachmentInfo.clearValue.color.uint32[2] = rt.clearValue.color.uint32[2];
+                attachmentInfo.clearValue.color.uint32[3] = rt.clearValue.color.uint32[3];
+            }
+
             fb->resources.push_back(rt.texture);
         }
 
@@ -110,6 +119,15 @@ namespace nvrhi::vulkan
                 .setImageLayout(depthLayout)
                 .setLoadOp(vk::AttachmentLoadOp::eLoad)
                 .setStoreOp(vk::AttachmentStoreOp::eStore);
+
+			if (att.clearOnLoad)
+			{
+                fb->depthAttachment.setLoadOp(vk::AttachmentLoadOp::eClear);
+                fb->depthAttachment.clearValue.color.uint32[0] = att.clearValue.color.uint32[0];
+                fb->depthAttachment.clearValue.color.uint32[1] = att.clearValue.color.uint32[1];
+                fb->depthAttachment.clearValue.color.uint32[2] = att.clearValue.color.uint32[2];
+                fb->depthAttachment.clearValue.color.uint32[3] = att.clearValue.color.uint32[3];
+			}
 
             if (getFormatInfo(texture->desc.format).hasStencil)
                 fb->stencilAttachment = fb->depthAttachment;
@@ -528,6 +546,28 @@ namespace nvrhi::vulkan
     static vk::Viewport VKViewportWithDXCoords(const Viewport& v)
     {
         return vk::Viewport(v.minX, v.maxY, v.maxX - v.minX, -(v.maxY - v.minY), v.minZ, v.maxZ);
+    }
+
+    void CommandList::beginRendering(IFramebuffer* framebuffer)
+	{
+		if (m_CurrentGraphicsState.framebuffer != framebuffer)
+		{
+			setResourceStatesForFramebuffer(framebuffer);
+		}
+
+        if (m_CurrentGraphicsState.framebuffer)
+        {
+            endRenderPass();
+        }
+
+        commitBarriers();
+
+        beginRenderPass(framebuffer);
+    }
+
+    void CommandList::endRendering()
+    {
+        endRenderPass();
     }
 
     void CommandList::setGraphicsState(const GraphicsState& state)

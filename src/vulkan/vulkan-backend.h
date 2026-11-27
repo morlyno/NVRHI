@@ -1264,6 +1264,9 @@ namespace nvrhi::vulkan
 
         void setPushConstants(const void* data, size_t byteSize) override;
 
+        void beginRendering(IFramebuffer* framebuffer) override;
+        void endRendering() override;
+
         void setGraphicsState(const GraphicsState& state) override;
         void draw(const DrawArguments& args) override;
         void drawIndexed(const DrawArguments& args) override;

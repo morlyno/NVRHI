@@ -568,6 +568,58 @@ namespace nvrhi::validation
         m_CommandList->setPushConstants(data, byteSize);
     }
 
+    void CommandListWrapper::beginRendering(IFramebuffer* framebuffer)
+    {
+        if (!requireOpenState())
+            return;
+
+        if (!requireType(CommandQueue::Graphics, "beginRendering"))
+            return;
+
+        bool anyErrors = false;
+        std::stringstream ss;
+        ss << "beginRendering: " << std::endl;
+
+        if (!framebuffer)
+        {
+            ss << "Framebuffer is NULL." << std::endl;
+            anyErrors = true;
+        }
+
+        if (m_RenderingBegan)
+        {
+            ss << "Forgot to call endRendering";
+            anyErrors = true;
+        }
+
+        if (anyErrors)
+        {
+            error(ss.str());
+            return;
+        }
+
+        m_RenderingBegan = true;
+        m_CommandList->beginRendering(framebuffer);
+    }
+
+    void CommandListWrapper::endRendering()
+	{
+		if (!requireOpenState())
+			return;
+
+		if (!requireType(CommandQueue::Graphics, "beginRendering"))
+			return;
+
+        if (!m_RenderingBegan)
+        {
+            error("Rendering did not begin.");
+            return;
+        }
+
+        m_RenderingBegan = false;
+        m_CommandList->endRendering();
+    }
+
     void CommandListWrapper::setGraphicsState(const GraphicsState& state)
     {
         if (!requireOpenState())

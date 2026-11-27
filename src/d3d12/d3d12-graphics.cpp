@@ -241,6 +241,9 @@ namespace nvrhi::d3d12
             assert(texture->desc.width == fb->rtWidth);
             assert(texture->desc.height == fb->rtHeight);
 
+            // TODO: implement clear on load for d3d12
+            assert(attachment.clearOnLoad == false);
+
             DescriptorIndex index = m_Resources.renderTargetViewHeap.allocateDescriptor();
 
             const D3D12_CPU_DESCRIPTOR_HANDLE descriptorHandle = m_Resources.renderTargetViewHeap.getCpuHandle(index);
@@ -255,6 +258,9 @@ namespace nvrhi::d3d12
             Texture* texture = checked_cast<Texture*>(desc.depthAttachment.texture);
             assert(texture->desc.width == fb->rtWidth);
             assert(texture->desc.height == fb->rtHeight);
+
+			// TODO: implement clear on load for d3d12
+			assert(attachment.clearOnLoad == false);
 
             DescriptorIndex index = m_Resources.depthStencilViewHeap.allocateDescriptor();
 

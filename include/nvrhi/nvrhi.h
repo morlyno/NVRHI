@@ -97,6 +97,28 @@ namespace nvrhi
         bool operator !=(const Color& _b) const { return !(*this == _b); }
     };
 
+    union ClearColorValue
+    {
+        float    float32[4];
+        int32_t  int32[4];
+        uint32_t uint32[4];
+    };
+
+    struct ClearDepthStencilValue
+    {
+        float    depth;
+        uint32_t stencil;
+    };
+
+    union ClearValue
+    {
+        ClearColorValue        color;
+        ClearDepthStencilValue depthStencil;
+
+        constexpr ClearValue(ClearColorValue color = {}) : color(color) {}
+        constexpr ClearValue(ClearDepthStencilValue depthStencil) : depthStencil(depthStencil) {}
+    };
+
     struct Viewport
     {
         float minX, maxX;
@@ -1370,7 +1392,9 @@ namespace nvrhi
         TextureSubresourceSet subresources = TextureSubresourceSet(0, 1, 0, 1);
         Format format = Format::UNKNOWN;
         bool isReadOnly = false;
-        
+        bool clearOnLoad = false;
+        ClearValue clearValue = {};
+
         constexpr FramebufferAttachment& setTexture(ITexture* t) { texture = t; return *this; }
         constexpr FramebufferAttachment& setSubresources(TextureSubresourceSet value) { subresources = value; return *this; }
         constexpr FramebufferAttachment& setArraySlice(ArraySlice index) { subresources.baseArraySlice = index; subresources.numArraySlices = 1; return *this; }
@@ -1378,6 +1402,15 @@ namespace nvrhi
         constexpr FramebufferAttachment& setMipLevel(MipLevel level) { subresources.baseMipLevel = level; subresources.numMipLevels = 1; return *this; }
         constexpr FramebufferAttachment& setFormat(Format f) { format = f; return *this; }
         constexpr FramebufferAttachment& setReadOnly(bool ro) { isReadOnly = ro; return *this; }
+        constexpr FramebufferAttachment& setClearOnLoad(bool clear) { clearOnLoad = clear; return *this; }
+        constexpr FramebufferAttachment& setClearValue(ClearValue value) { clearValue = value; return *this; }
+
+        constexpr FramebufferAttachment& enableClearOnLoad(ClearValue value)
+        {
+            clearOnLoad = true;
+            clearValue = value;
+            return *this;
+        }
 
         [[nodiscard]] bool valid() const { return texture != nullptr; }
     };
@@ -3463,6 +3496,11 @@ namespace nvrhi
         // - Vulkan: Push constants are just Vulkan push constants. This function maps to vkCmdPushConstants.
         // Note that NVRHI only supports one push constants binding in all layouts used in a pipeline.
         virtual void setPushConstants(const void* data, size_t byteSize) = 0;
+
+        // Manully start/end rendering.
+        // Calling these function is only required when using framebuffer clear on load and no graphics state is set.
+		virtual void beginRendering(IFramebuffer* framebuffer) = 0;
+		virtual void endRendering() = 0;
 
         // Sets the specified graphics state on the command list.
         // The state includes the pipeline (or individual shaders on DX11) and all resources bound to it,
